@@ -2,6 +2,12 @@
 
 This project uses regressions and bar charts to explore how critic and player ratings differ across release years, platforms, genres, and gameplay modes in the RAWG video game dataset on Hugging Face.
 
+## Research design and AI assistance
+
+I directed the research design. I chose the questions to investigate, the sample sizes and inclusion criteria, the minimum player-rating thresholds, and the 2006 cutoff. I also decided which analyses to run, including comparisons by gameplay mode and historical significance, and which figures to include in the paper.
+
+I used OpenAI Codex to help implement that design. Codex wrote and revised analysis code, ran regressions and sensitivity checks, generated figures and tables, and checked the results against the saved data. It also helped interpret the statistical results, drafted captions and findings, and prepared the repository for publication.
+
 ## Do players and critics disagree more on multiplayer games?
 
 We compare singleplayer and multiplayer games released at a common date and ask whether the rating gap changes at different rates across release years. This question emerged during exploratory analysis of the full sample.
