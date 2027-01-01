@@ -31,7 +31,8 @@ output/analysis/*
 !output/analysis/thresholds.pdf
 !output/analysis/regressions.csv
 !output/analysis/coverage.csv
-!output/analysis/decade_changes.*
+!output/analysis/decade_changes.csv
+!output/analysis/cohorts.csv
 !output/analysis/mode_*.csv
 !output/analysis/mode_trends.pdf
 !output/analysis/mode_trends.png
@@ -39,10 +40,24 @@ output/analysis/*
 output/analysis/df/*
 !output/analysis/df/*.pdf
 !output/analysis/df/developer_lookup.csv
+!output/analysis/df/metacritic_by_rating.csv
 
-# Keep paper sources, figures and results. Rebuild the archive locally.
-/paper_figures/*.zip
-/paper_figures/Compact_figures.pdf
+# Local manuscript materials and build products
+/paper_figures/
+[Oo]verleaf/
+[Oo]verleaf*.zip
+[Cc]aptions*.txt
+*.tex
+*.bib
+*.bbl
+*.blg
+*.cls
+*.sty
 *.aux
 *.log
 *.synctex.gz
+*.bcf
+*.run.xml
+*.toc
+*.fls
+*.fdb_latexmk

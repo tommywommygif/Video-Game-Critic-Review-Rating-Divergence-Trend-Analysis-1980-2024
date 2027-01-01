@@ -69,7 +69,7 @@ for sample in models["sample"].unique():
         assert dev.loc["Valve Software", "studio"] == "Valve"
 print("Verified all 22 regressions and 44 category outputs.")
 
-# Keep paths unique across samples when importing into Overleaf.
+# Keep paths unique across samples in the local archive.
 plots = [root / "thresholds.pdf"]
 if (root / "mode_trends.pdf").exists():
     plots.append(root / "mode_trends.pdf")
@@ -81,4 +81,4 @@ with ZipFile(root / "figures.zip", "w", compression=ZIP_DEFLATED) as archive:
         archive.write(plot, "figures/" + plot.relative_to(root).as_posix())
 with ZipFile(root / "figures.zip") as archive:
     assert archive.testzip() is None
-print(f"Packaged {len(plots)} PDFs for Overleaf.")
+print(f"Packaged {len(plots)} analysis PDFs.")

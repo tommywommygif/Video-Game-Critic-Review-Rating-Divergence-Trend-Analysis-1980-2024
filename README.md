@@ -22,23 +22,23 @@ The [RAWG dataset on Hugging Face](https://huggingface.co/datasets/atalaydenknal
 
 ## Getting started
 
-[Paper figures](paper_figures/Paper_figures.pdf) · [Caption drafts](paper_figures/Captions.txt) · [Results](#release-trends-by-primary-mode) · [Cleaning](#reproduce-the-samples) · [Analysis workflow](#computation-and-audit-trail)
+[Results](#release-trends-by-primary-mode) | [Cleaning](#reproduce-the-samples) | [Analysis workflow](#computation-and-audit-trail)
 
-The [cleaned samples](output/) are included. To rebuild the paper figures from the base sample, run the following command from the repository root with R and Cairo graphics support.
+The [cleaned samples](output/) are included. To run the score, gameplay mode, breakpoint and historical analyses, use R with Cairo graphics support from the repository root.
 
 ~~~powershell
-Rscript --vanilla paper_figures/build.R
+Rscript --vanilla rating_regression.R
+Rscript --vanilla mode_trends.R
+Rscript --vanilla mode_piecewise.R
+Rscript --vanilla historical_gaps.R
 ~~~
 
-Start with the [findings and interpretation](paper_figures/Findings.md). The build writes five standalone PDFs to [overleaf/](paper_figures/overleaf/), refreshes the tables and regression appendix in [Captions.txt](paper_figures/Captions.txt), and keeps the 11-page reference collection separate. The historical figure is a separate two-panel PDF. The build replaces the marked regression appendix, so keep manual caption edits outside that block.
-
-Upload the five PDFs to your Overleaf project. With the graphicx package loaded, use `\includegraphics[width=\linewidth]{signed_2006.pdf}` and substitute each filename. The folder contains graphics only. An editable [LaTeX version of the threshold table](paper_figures/decade_changes.tex) is available separately.
+Each script reads [the paired sample](output/df.csv) and writes results to [output/analysis/](output/analysis/).
 
 | Location | Contents |
 |---|---|
 | [data_cleaning/](data_cleaning/) | Python pipeline, classification rules, manual decisions and tests |
 | [output/](output/) | Cleaned samples, sample counts and selected [analysis outputs](output/analysis/) |
-| [paper_figures/](paper_figures/) | Figure builder, caption drafts, tables and publication graphics |
 | Repository root | R models, [studio mappings](studio_rules.csv), [analysis checks](check_analysis.py) and [Python dependencies](requirements.txt) |
 
 ## Explore the data
@@ -53,13 +53,13 @@ The estimated signed gap fell by 2.56 points per decade for singleplayer games a
 
 The [estimated levels](output/analysis/mode_levels.csv) differ at the mean release date within the overlap, approximately March 2013. The signed gaps are −2.23 for singleplayer and −6.16 for multiplayer. The multiplayer estimate is 3.93 points lower (95% interval for the difference −4.95 to −2.90). Its estimated absolute gap is 1.86 points larger (1.11 to 2.61). These exploratory comparisons account for release date only. Genre, popularity, classification quality and shared franchises remain potential influences.
 
-[Regression values](output/analysis/mode_trends.csv) · [Figure PDF](output/analysis/mode_trends.pdf) · [Changes per decade in CSV](output/analysis/decade_changes.csv) · [LaTeX table](output/analysis/decade_changes.tex)
+[Regression values](output/analysis/mode_trends.csv) · [Figure PDF](output/analysis/mode_trends.pdf) · [Changes per decade in CSV](output/analysis/decade_changes.csv)
 
 ## Overall ratings and the 2006 comparison
 
-Across the 5,827 paired records, a one-point higher player rating corresponds to a 10.64-point higher Metacritic score on average (95% HC3 interval 10.19 to 11.10, R² = 0.3394). See the [rating regression](rating_regression.R) and [release cohorts](paper_figures/cohorts.csv).
+Across the 5,827 paired records, a one-point higher player rating corresponds to a 10.64-point higher Metacritic score on average (95% HC3 interval 10.19 to 11.10, R² = 0.3394). See the [rating regression](rating_regression.R) and [release cohorts](output/analysis/cohorts.csv).
 
-The [piecewise models](mode_piecewise.R) allow slopes to change on 1 January 2006. The [signed gap](paper_figures/mode_piecewise_2006.csv) declines more slowly for singleplayer games after the cutoff when the lines meet (p = 0.006). Allowing a jump makes this slope change uncertain (p = 0.827). Neither mode shows a clear change in the [absolute gap](paper_figures/mode_piecewise_2006_absolute.csv) slope. Only 50 multiplayer games precede 2006. These exploratory comparisons cannot isolate the effects of a platform launch.
+The [piecewise models](mode_piecewise.R) allow slopes to change on 1 January 2006. The [signed gap](output/analysis/mode_piecewise_2006.csv) declines more slowly for singleplayer games after the cutoff when the lines meet (p = 0.006). Allowing a jump makes this slope change uncertain (p = 0.827). Neither mode shows a clear change in the [absolute gap](output/analysis/mode_piecewise_2006_absolute.csv) slope. Only 50 multiplayer games precede 2006. These exploratory comparisons cannot isolate the effects of a platform launch.
 
 ## What changed across release cohorts?
 
@@ -112,7 +112,7 @@ The [cleaning script](data_cleaning/cleaning.py) uses the presence of both score
 - [Missing player rating](output/missing_player_rating.csv) includes only the 1,303 games with a critic score but no player score.
 - [Paired sample](output/df.csv) contains the 5,827 remaining records (0.648% of the source). Limited score coverage restricts how well the results generalize to the full dataset.
 
-The five additional samples apply player rating count thresholds only after selecting the paired sample. The base row in the [decade table](paper_figures/decade_changes.csv) records its unrestricted minimum as `NA`. The source field `platforms` becomes `platform`. Missing or invalid dates are left blank in the exported CSVs.
+The five additional samples apply player rating count thresholds only after selecting the paired sample. The base row in the [decade table](output/analysis/decade_changes.csv) records its unrestricted minimum as `NA`. The source field `platforms` becomes `platform`. Missing or invalid dates are left blank in the exported CSVs.
 
 | Table | Minimum player ratings | Games | With release date | Historical |
 |---|---:|---:|---:|---:|
@@ -191,12 +191,15 @@ Run from the repository root with the included samples or after rebuilding them.
 
 ~~~powershell
 $env:PYTHON = (Resolve-Path .\.venv\Scripts\python.exe).Path
-Rscript --vanilla paper_figures/build.R
+Rscript --vanilla rating_regression.R
+Rscript --vanilla mode_trends.R
+Rscript --vanilla mode_piecewise.R
+Rscript --vanilla historical_gaps.R
 Rscript --vanilla analysis.R
 & $env:PYTHON check_analysis.py
 ~~~
 
-If Rscript is outside PATH, use its full path. The full results live under `output/analysis/`. [analysis.R](analysis.R) creates the exploratory results and [check_analysis.py](check_analysis.py) verifies them and packages a separate figures archive. The repository includes the main figures and summary tables. Run the analysis locally to regenerate all sample folders. Upload an individual PDF to Overleaf and use `\includegraphics[width=\linewidth]{gap_by_days.pdf}` with the graphicx package. Use the page option for multipage files. Each overview contains the 18 largest groups. Full PDFs retain every category.
+If Rscript is outside PATH, use its full path. The full results live under `output/analysis/`. [analysis.R](analysis.R) creates the exploratory results and [check_analysis.py](check_analysis.py) verifies them and packages a separate figures archive. The repository includes the main figures and summary tables. Run the analysis locally to regenerate all sample folders. Each overview contains the 18 largest groups. Full PDFs retain every category.
 
 - [regressions.csv](output/analysis/regressions.csv) includes slopes per day or series game, annualized date slopes, intercepts, HC3 95% intervals and two-sided p-values, Pearson and Spearman correlations, R², residual SD, eligible rows, exclusions and prediction errors. The intervals use the original x units. Multiply date coefficients and interval bounds by 3,652.5 for decades. The intercept may extrapolate outside the data. The paired release dates span 1980–2024.
 - Each regression uses an unweighted least-squares line with an intercept. Dates are calendar days from 1972-11-29. Binning applies only to drawing points. The flags CSV reports externally studentized residuals above 3 in absolute value or Cook's distance above 4/n. The thresholds are screening rules.

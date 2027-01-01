@@ -29,7 +29,7 @@ stem <- "output/analysis/df/metacritic_by_rating"
 dir.create(dirname(stem), recursive=TRUE, showWarnings=FALSE)
 write.csv(results, paste0(stem,".csv"), row.names=FALSE)
 
-# Match the full-sample scatterplots in paper_figures/build.R.
+# Draw the fitted line over the observed rating range.
 draw <- function(paper=FALSE) {
   ink <- "#152E47"
   gray <- "#51677C"

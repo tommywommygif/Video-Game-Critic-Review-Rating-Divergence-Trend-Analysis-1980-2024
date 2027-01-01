@@ -23,11 +23,16 @@ decades <- do.call(rbind,lapply(seq_along(cutoffs),function(i) {
 }))
 save_table(decades,"decade_changes.csv")
 cutoff_labels <- ifelse(is.na(cutoffs),"None",as.character(cutoffs))
-writeLines(c("\\begin{tabular}{lrrrr}", "\\hline",
-  "Sample & Min. ratings & Dated games & Signed gap & Absolute gap \\\\", "\\hline",
-  sprintf("$df_{%d}$ & %s & %d & $%+.2f$ & $%+.2f$ \\\\",0:5,cutoff_labels,
-          decades$dated_games,decades$signed_per_decade,decades$absolute_per_decade),
-  "\\hline","\\end{tabular}"),file.path(dest,"decade_changes.tex"))
+year <- as.integer(substr(dated$released,1,4))
+bins <- cut(year,c(1979,1999,2004,2009,2014,2019,2024),
+            labels=c("1980-1999","2000-2004","2005-2009","2010-2014","2015-2019","2020-2024"))
+stopifnot(!anyNA(bins))
+cohorts <- do.call(rbind,lapply(levels(bins),function(period) {
+  s <- dated[bins==period,]
+  data.frame(period,n=nrow(s),player=mean(20*s$rating),critic=mean(s$metacritic),
+             signed=mean(s$signed),absolute=mean(s$absolute),r=cor(s$rating,s$metacritic))
+}))
+save_table(cohorts,"cohorts.csv")
 
 modes <- c("singleplayer","multiplayer")
 games <- subset(dated,primary_mode %in% modes)
