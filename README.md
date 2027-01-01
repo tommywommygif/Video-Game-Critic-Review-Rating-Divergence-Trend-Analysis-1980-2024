@@ -142,18 +142,6 @@ These examples illustrate different exclusion reasons in the [source snapshot](h
 
 Selection applies to individual RAWG records. The excluded *Soulcalibur (1998)* record lacks a player score. The retained *Soulcalibur* record (ID 54751, 84 ratings) shares its release date and Metacritic score.
 
-## Decisions to revisit in the paper
-
-- **Malicious review bombing.** This dataset provides aggregate scores and counts without individual rating histories or timestamps. We cannot reliably distinguish coordinated attempts to manipulate scores from genuine player dissatisfaction, so we cannot adjust for malicious review bombing or estimate how much it affects the player–critic gap.
-
-- The signed gap is rating_review_difference = 20 × rating − metacritic. Positive values favor the player score. This assumes equal fractions of the maximum are comparable. Opposite gaps can cancel in a mean. Compare absolute gaps and within-cohort rank correlations as sensitivity checks.
-- The base analysis uses `rating` and `metacritic`. Only the sensitivity samples use `ratings_count` for selection. We do not use `reviews_count` as a proxy for the number of professional critics.
-- Inspect missing score rates by release year. The two exclusion tables are disjoint, while the five threshold samples overlap.
-
-- During the author's first audit, five borderline games were promoted to historical by judgment. These were Counter-Strike: Global Offensive (4291), Dota 2 (10213), Hollow Knight (9767), Overwatch (22508) and Baldur's Gate III (324997). Revisit their inclusion and compare results with the original classification. Of 58 historical titles, 12 lack Metacritic scores.
-- [historical_audit.csv](data_cleaning/historical_audit.csv) is a provisional judgment by RAWG ID. Change decision to historical, borderline or exclude and rerun. Only historical maps to True. Unlisted games default to False. Review exact editions, especially the two Civilization records.
-- Selection favors lasting influence on genres, game design or player communities. References include [The Strong's Hall of Fame](https://www.museumofplay.org/exhibits/world-video-game-hall-of-fame/) and [The Game Awards archive](https://thegameawards.com/rewind). This is a curated shortlist. Recent releases have had less time to demonstrate influence, and awards can reflect critical reception. Treat this flag as exploratory and check results without it.
-
 ## Primary gameplay experience
 
 Every table includes primary_mode. The target is how players generally think of the game. This is an estimate based on researcher judgments and metadata. We have no representative survey of player perceptions.
@@ -193,19 +181,9 @@ The count outcome is the number of player ratings. Only observed scores enter sc
 | Player rating | Rating count | 1,041 | +0.095 | 0.0020 |
 | Player rating | Critic score | 1,286 | +0.124 | <0.0001 |
 
-Among the 892,455 games [missing Metacritic](output/missing_metacritic.csv.gz), 12,849 have a player score and 59,526 have a recorded player rating count. Those are separate outcomes. Among dated games with a recorded count, nine predate Pong and 25 dates fall after the dataset card's June 28, 2026 update. Release dates can be projections. Count distributions are strongly right-skewed and newer games have less exposure time.
+Among the 892,455 games [missing Metacritic](output/missing_metacritic.csv.gz), 12,849 have a player score and 59,526 have a recorded player rating count. Those are separate outcomes. Among dated games with a recorded count, 25 dates fall after the dataset card's June 28, 2026 update. Release dates can be projections. Count distributions are strongly right-skewed and newer games have less exposure time.
 
 Of the 1,303 games [missing only the player score](output/missing_player_rating.csv), 251 also lack a rating count. These games remain eligible for the critic score regression if dated. The 1,052 observed counts range from one to five. The Indie proxy covers 251 of the 1,303 games and 588 have unmapped credits. The available labels cannot establish that most excluded games are indie.
-
-## Why some dates come before Pong
-
-November 29, 1972 is day zero for the regression. Earlier dates have negative values. Moving day zero changes the intercept of a straight line but leaves the slope and fitted values unchanged.
-
-The nine pre-Pong records with positive player rating counts all belong to missing_metacritic.csv. The source lists Tennis for Two (1958), Spacewar! (1962), ZeusOfTheCrows (1970), Empire, Star Trek, Galaxy Game, Computer Space and The Oregon Trail (1971), and Hunt the Wumpus (1972).
-
-[Brookhaven National Laboratory](https://www.bnl.gov/about/history/firstvideo.php) documents Tennis for Two, and the [Computer History Museum](https://www.computerhistory.org/timeline/graphics-games/) documents games before Pong. Exact dates deserve separate scrutiny. The January 1, 1970 entry for ZeusOfTheCrows could be a placeholder, and the [historical account of Hunt the Wumpus](https://www.irt.org/foldoc/Hunt%20the%20Wumpus.htm) places its creation around 1973. We retained the recorded dates without claiming they were all verified.
-
-As a sensitivity check, removing the nine records changes the missing-Metacritic rating-count slope from -2.007 to -2.012 per decade. Eight had a player score. Removing those changes the score slope from −2.627 to −2.655 points per decade. None of the nine contributes to a paired-score model.
 
 ## Computation and audit trail
 
