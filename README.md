@@ -43,7 +43,7 @@ Upload the five PDFs to your Overleaf project. With the graphicx package loaded,
 
 ## Explore the data
 
-Start with the [5,827 paired games](output/df.csv) or [sample counts](output/summary.csv). All eight cleaned CSVs are in [output](output/). The five numbered samples apply increasing minimums to the number of player ratings. The two missing-score files preserve records excluded from the paired comparison. Each CSV uses UTF-8, a header row and blank fields for missing values. Multi-valued fields use a vertical bar within a cell.
+Start with the [5,827 paired games](output/df.csv) or [sample counts](output/summary.csv). All eight cleaned tables are in [output](output/). The five numbered samples apply increasing minimums to the number of player ratings. The two missing-score files preserve records excluded from the paired comparison. Each CSV uses UTF-8, a header row and blank fields for missing values. Multi-valued fields use a vertical bar within a cell.
 
 ## Release trends by primary mode
 
@@ -71,7 +71,7 @@ The linear trends are small compared with game-to-game variation. Release date e
 
 | Minimum player ratings | Dated games | Signed change per decade | Absolute change per decade | Games with series data | Signed change per additional series game |
 |---|---:|---:|---:|---:|---:|
-| Positive | 5,823 | −2.75 | −1.09 | 2,823 | +0.018 |
+| None | 5,823 | −2.75 | −1.09 | 2,823 | +0.018 |
 | 5 | 5,821 | −2.74 | −1.09 | 2,822 | +0.016 |
 | 10 | 5,315 | −2.67 | −1.00 | 2,615 | +0.020 |
 | 30 | 3,939 | −2.08 | −1.02 | 2,134 | +0.033 |
@@ -99,24 +99,33 @@ Without the source CSV, the export tests are skipped. The tests check threshold 
 
 ## Inclusion rules
 
-Of 899,585 source rows, 66,405 have at least one recorded player rating. Before applying thresholds, split these games into three disjoint tables in output/. The source field platforms becomes platform. Missing or invalid dates become NaT.
+The [cleaning script](data_cleaning/cleaning.py) uses the presence of both scores as the only requirement for the base sample. It partitions all 899,585 source rows into three mutually exclusive tables. A missing rating count does not disqualify a game with both scores.
 
-- [missing_metacritic.csv](output/missing_metacritic.csv) contains 59,526 games without a critic score, including games missing both scores.
-- [missing_player_rating.csv](output/missing_player_rating.csv) contains 1,052 games with a critic score but no player score. Of these, 151 pass the first count threshold.
-- [df.csv](output/df.csv) contains 5,827 games with both scores. The player rating count must reach the listed minimum for each nested sample. See output/summary.csv.
+| Step | Excluded at this step | Remaining |
+|---|---:|---:|
+| Source CSV | 0 | 899,585 |
+| Require a Metacritic score | 892,455 | 7,130 |
+| Require a player score | 1,303 | 5,827 |
+| Require a valid release date for time trends only | 4 | 5,823 |
+
+- [Missing Metacritic](output/missing_metacritic.csv.gz) includes 879,606 games missing both scores and 12,849 with only a player score. The repository stores this large CSV in gzip format. Running the cleaner also writes an uncompressed local copy.
+- [Missing player rating](output/missing_player_rating.csv) includes only the 1,303 games with a critic score but no player score.
+- [Paired sample](output/df.csv) contains the 5,827 remaining records (0.648% of the source). Limited score coverage restricts how well the results generalize to the full dataset.
+
+The five additional samples apply player rating count thresholds only after selecting the paired sample. The base row in the [decade table](paper_figures/decade_changes.csv) records its unrestricted minimum as `NA`. The source field `platforms` becomes `platform`. Missing or invalid dates are left blank in the exported CSVs.
 
 | Table | Minimum player ratings | Games | With release date | Historical |
 |---|---:|---:|---:|---:|
-| df | 1 | 5,827 | 5,823 | 46 |
+| df | None | 5,827 | 5,823 | 46 |
 | df_1 | 5 | 5,825 | 5,821 | 46 |
 | df_2 | 10 | 5,318 | 5,315 | 46 |
 | df_3 | 30 | 3,940 | 3,939 | 45 |
 | df_4 | 50 | 3,255 | 3,255 | 45 |
 | df_5 | 100 | 2,287 | 2,287 | 45 |
 
-### Examples excluded by the five-rating rule
+### Examples of score exclusions and the five-rating sensitivity check
 
-Of 899,585 source records, 879,157 fail the five-rating cutoff. The player rating count is missing for 833,180 records and falls between one and four for another 45,977. Among the 5,827 records with both scores and positive player rating counts, the cutoff removes only the two games in the last two rows.
+The first six examples below lack one or both scores and never enter the paired sample. Of the 5,827 paired games, only the last two fall below the five-rating cutoff. Both remain in the base analysis.
 
 These examples illustrate different exclusion reasons in the [source snapshot](https://huggingface.co/datasets/atalaydenknalbant/video-games-dataset/tree/d9f5c486875b6309255b5fb10709480ace0eede7). A dash means the value was missing. Titles and IDs follow the source.
 
@@ -131,15 +140,16 @@ These examples illustrate different exclusion reasons in the [source snapshot](h
 | 24942 | SpongeBob SquarePants: The Yellow Avenger | 4 | 3.83 | 67 |
 | 438612 | Dragon Ball Z: Shin Budokai | 4 | 4.17 | 70 |
 
-Count exclusions apply to individual RAWG records. For example, the excluded *Soulcalibur (1998)* record and the retained *Soulcalibur* record (ID 54751, 84 ratings) share a release date and Metacritic score. Missing counts alone cannot establish that a game was unpopular or absent from the final sample under every listing.
+Selection applies to individual RAWG records. The excluded *Soulcalibur (1998)* record lacks a player score. The retained *Soulcalibur* record (ID 54751, 84 ratings) shares its release date and Metacritic score.
 
 ## Decisions to revisit in the paper
 
 - **Malicious review bombing.** This dataset provides aggregate scores and counts without individual rating histories or timestamps. We cannot reliably distinguish coordinated attempts to manipulate scores from genuine player dissatisfaction, so we cannot adjust for malicious review bombing or estimate how much it affects the player–critic gap.
 
 - The signed gap is rating_review_difference = 20 × rating − metacritic. Positive values favor the player score. This assumes equal fractions of the maximum are comparable. Opposite gaps can cancel in a mean. Compare absolute gaps and within-cohort rank correlations as sensitivity checks.
-- We excluded RAWG's `reviews_count` because the [dataset dictionary](https://huggingface.co/datasets/atalaydenknalbant/video-games-dataset) does not identify it as the number of professional critics. Only `ratings_count` determines the minimum participation threshold. The critic score comes from `metacritic`. Dropping the former count requirement restored 40 records, all missing Metacritic scores. The paired analysis was unchanged.
-- Compare missing score rates by release year and threshold using both exclusion tables. The samples overlap and may select different kinds of games.
+- The base analysis uses `rating` and `metacritic`. Only the sensitivity samples use `ratings_count` for selection. We do not use `reviews_count` as a proxy for the number of professional critics.
+- Inspect missing score rates by release year. The two exclusion tables are disjoint, while the five threshold samples overlap.
+
 - During the author's first audit, five borderline games were promoted to historical by judgment. These were Counter-Strike: Global Offensive (4291), Dota 2 (10213), Hollow Knight (9767), Overwatch (22508) and Baldur's Gate III (324997). Revisit their inclusion and compare results with the original classification. Of 58 historical titles, 12 lack Metacritic scores.
 - [historical_audit.csv](data_cleaning/historical_audit.csv) is a provisional judgment by RAWG ID. Change decision to historical, borderline or exclude and rerun. Only historical maps to True. Unlisted games default to False. Review exact editions, especially the two Civilization records.
 - Selection favors lasting influence on genres, game design or player communities. References include [The Strong's Hall of Fame](https://www.museumofplay.org/exhibits/world-video-game-hall-of-fame/) and [The Game Awards archive](https://thegameawards.com/rewind). This is a curated shortlist. Recent releases have had less time to demonstrate influence, and awards can reflect critical reception. Treat this flag as exploratory and check results without it.
@@ -179,13 +189,13 @@ The count outcome is the number of player ratings. Only observed scores enter sc
 | Missing field | Outcome | Dated n | Slope per decade | R² |
 |---|---|---:|---:|---:|
 | Metacritic | Rating count | 56,065 | −2.01 | 0.0030 |
-| Metacritic | Player score × 20 | 12,447 | −2.63 | 0.0276 |
+| Metacritic | Player score × 20 | 12,448 | −2.63 | 0.0275 |
 | Player rating | Rating count | 1,041 | +0.095 | 0.0020 |
-| Player rating | Critic score | 1,041 | +0.066 | <0.0001 |
+| Player rating | Critic score | 1,286 | +0.124 | <0.0001 |
 
-In [missing_metacritic](output/missing_metacritic.csv), 46,678 games lack both scores. These records inform count comparisons only. Nine dated games predate Pong and 25 dates fall after the dataset card's June 28, 2026 update. They are retained as recorded. Release dates can be projections. Count distributions are strongly right-skewed and newer games have less exposure time. OLS describes mean counts and does not model their full distribution.
+Among the 892,455 games [missing Metacritic](output/missing_metacritic.csv.gz), 12,849 have a player score and 59,526 have a recorded player rating count. Those are separate outcomes. Among dated games with a recorded count, nine predate Pong and 25 dates fall after the dataset card's June 28, 2026 update. Release dates can be projections. Count distributions are strongly right-skewed and newer games have less exposure time.
 
-In [missing_player_rating](output/missing_player_rating.csv), player rating counts range from one to five. This restricts the variation available to the regressions. The Indie category covers 17,866 of 59,526 games in the first table and 217 of 1,052 in the second. Unmapped credits account for 31,250 and 439 games respectively. The available labels cannot establish that most excluded games are indie.
+Of the 1,303 games [missing only the player score](output/missing_player_rating.csv), 251 also lack a rating count. These games remain eligible for the critic score regression if dated. The 1,052 observed counts range from one to five. The Indie proxy covers 251 of the 1,303 games and 588 have unmapped credits. The available labels cannot establish that most excluded games are indie.
 
 ## Why some dates come before Pong
 

@@ -1,5 +1,7 @@
 """Run from the project root with python -m data_cleaning.cleaning."""
+import gzip
 from pathlib import Path
+import shutil
 
 import pandas as pd
 
@@ -23,8 +25,6 @@ def clean(raw, historical_ids):
     frame = raw.rename(columns={"platforms": "platform"})[COLUMNS].copy()
     for col in ("ratings_count", "rating", "metacritic"):
         frame[col] = pd.to_numeric(frame[col], errors="raise")
-    valid = frame.ratings_count > 0
-    frame = frame.loc[valid].copy()
     frame["released"] = pd.to_datetime(frame.released, errors="coerce")
     # Positive gaps mean players scored the game higher on a 100-point scale.
     frame["rating_review_difference"] = 20 * frame.rating - frame.metacritic
@@ -33,7 +33,7 @@ def clean(raw, historical_ids):
 
 
 def split_scores(frame):
-    """Assign games missing both scores to missing_metacritic only."""
+    """Partition every source row by Metacritic first, then player score."""
     covered = frame.metacritic.notna()
     rated = frame.rating.notna()
     return (
@@ -62,7 +62,7 @@ def load_data():
         raise ValueError("Check the audit file for duplicate IDs or invalid decisions.")
     ids = audit.loc[audit.decision == "historical", "id"]
     columns = ["platforms" if c == "platform" else c for c in COLUMNS]
-    # Filter in batches before accumulating the large metadata columns.
+    # Read only the required columns. No participation or date filter applies.
     frames = []
     total = 0
     with pd.read_csv(SOURCE, usecols=columns, chunksize=16384, keep_default_na=False,
@@ -77,12 +77,22 @@ def load_data():
     return frame
 
 
+def compress_exclusions(path):
+    """Keep the full local CSV and a reproducible Git-sized copy."""
+    with path.open("rb") as source, path.with_suffix(".csv.gz").open("wb") as target:
+        with gzip.GzipFile(filename="", fileobj=target, mode="wb", mtime=0, compresslevel=6) as gz:
+            shutil.copyfileobj(source, gz)
+
+
 def export(tables):
     output = ROOT / "output"
     output.mkdir(exist_ok=True)
     summary = []
     for name, table in tables.items():
-        table.to_csv(output / f"{name}.csv", index=False, date_format="%Y-%m-%d")
+        path = output / f"{name}.csv"
+        table.to_csv(path, index=False, date_format="%Y-%m-%d")
+        if name == "missing_metacritic":
+            compress_exclusions(path)
         paired = table.rating_review_difference.notna()
         summary.append(dict(sample=name, games=len(table), paired=paired.sum(),
                             dated_pairs=(paired & table.released.notna()).sum(),

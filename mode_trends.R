@@ -13,17 +13,19 @@ dated <- d[is.finite(d$decade),]
 save_table <- function(tab,name) write.csv(tab,file.path(dest,name),row.names=FALSE)
 
 # Reconstruct the nested sample cutoffs only for the six-row reference table.
-decades <- do.call(rbind,lapply(seq_along(c(1,5,10,30,50,100)),function(i) {
-  threshold <- c(1,5,10,30,50,100)[i]
-  s <- subset(dated, ratings_count>=threshold)
+cutoffs <- c(NA_integer_,5,10,30,50,100)
+decades <- do.call(rbind,lapply(seq_along(cutoffs),function(i) {
+  threshold <- cutoffs[i]
+  s <- if(is.na(threshold)) dated else subset(dated, ratings_count>=threshold)
   data.frame(sample=paste0("df_",i-1),minimum_ratings=threshold,dated_games=nrow(s),
              signed_per_decade=unname(coef(lm(signed~decade,s))[2]),
              absolute_per_decade=unname(coef(lm(absolute~decade,s))[2]))
 }))
 save_table(decades,"decade_changes.csv")
+cutoff_labels <- ifelse(is.na(cutoffs),"None",as.character(cutoffs))
 writeLines(c("\\begin{tabular}{lrrrr}", "\\hline",
   "Sample & Min. ratings & Dated games & Signed gap & Absolute gap \\\\", "\\hline",
-  sprintf("$df_{%d}$ & %d & %d & $%+.2f$ & $%+.2f$ \\\\",0:5,decades$minimum_ratings,
+  sprintf("$df_{%d}$ & %s & %d & $%+.2f$ & $%+.2f$ \\\\",0:5,cutoff_labels,
           decades$dated_games,decades$signed_per_decade,decades$absolute_per_decade),
   "\\hline","\\end{tabular}"),file.path(dest,"decade_changes.tex"))
 

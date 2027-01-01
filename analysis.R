@@ -6,9 +6,14 @@ if (.Platform$OS.type == "windows") invisible(Sys.setlocale("LC_CTYPE","English_
 font <- if (.Platform$OS.type=="windows") "Arial" else "sans"
 save_csv <- function(x, file) write.csv(x, file, row.names=FALSE, na="",fileEncoding="UTF-8")
 read_data <- function(n) {
-  d <- read.csv(file.path("output",paste0(n,".csv")), encoding="UTF-8",
+  ext <- if(n=="missing_metacritic") ".csv.gz" else ".csv"
+  d <- read.csv(file.path("output",paste0(n,ext)), encoding="UTF-8",
                 na.strings="",colClasses=c(id="integer",name="character",released="character"))
   stopifnot(!anyDuplicated(d$id))
+  # Skip costly category expansion only when neither outcome is observable.
+  # Keep the full partition size for exclusion counts.
+  total <- nrow(d)
+  if(n=="missing_metacritic") d <- subset(d,!is.na(ratings_count) | !is.na(rating))
   # Only the name field of the source ESRB object is used.
   valid <- grepl('"name":"[^"]+"',d$esrb_rating)
   d$esrb_rating <- ifelse(valid,sub('.*"name":"([^"]+)".*','\\1',d$esrb_rating),NA_character_)
@@ -16,6 +21,7 @@ read_data <- function(n) {
   d$player100 <- 20*d$rating
   d$gap <- d$rating_review_difference
   d$absolute_gap <- abs(d$gap)
+  attr(d,"partition_size") <- total
   d
 }
 sets <- c("df",paste0("df_",1:5),"missing_metacritic","missing_player_rating")
@@ -161,7 +167,7 @@ regress <- function(d,field,response,folder) {
         3,adj=0,line=1.1,cex=.86,col=ink)
   mtext(paste("Darker bins contain more games. Orange: OLS.",
          if(best!="linear") paste("Teal:",best,"fit.") else ""),1,line=4.3,adj=0,cex=.74,col=gray)
-  data.frame(sample=basename(folder),outcome=response,x=field,n=n,excluded=nrow(d)-n,
+  data.frame(sample=basename(folder),outcome=response,x=field,n=n,excluded=attr(d,"partition_size")-n,
              xmin=min(x),xmax=max(x),before_pong=if(time) sum(x<0) else NA,
              after_snapshot=if(time) sum(x>as.numeric(as.Date("2026-06-28")-as.Date("1972-11-29"))) else NA,
              intercept=unname(coef(model)[1]),slope=slope,
@@ -250,7 +256,7 @@ categories <- function(d,m,field,response,folder) {
   if(nrow(z)>18)
     bar_pages(head(z,18),field,response,paste0(stem,"_overview.pdf"),basename(folder),TRUE)
   data.frame(sample=basename(folder),response=response,field=field,
-             games=length(unique(m$i)),excluded=nrow(d)-length(unique(m$i)),
+             games=length(unique(m$i)),excluded=attr(d,"partition_size")-length(unique(m$i)),
              categories=nrow(z),memberships=sum(z$n),small_groups=sum(z$small_group))
 }
 
@@ -315,7 +321,7 @@ threshold_plot <- function(preview=FALSE) {
   mtext("Signed gap",3,adj=0,line=1.85,col=blue,font=2)
   mtext("Absolute gap",3,adj=.32,line=1.85,col=orange,font=2)
   mtext("OLS estimates with 95% HC3 intervals",3,adj=1,line=1.85,col=gray,cex=.83)
-  mtext("Each row requires the stated minimum number of player ratings. Samples overlap.",3,
+  mtext("The base sample requires both scores. Only the other rows apply rating count thresholds.",3,
         adj=0,line=.42,col=gray,cex=.83)
   mtext("Estimated change in points per decade of release date",1,line=2.75,col=ink)
 }

@@ -22,7 +22,7 @@ videogames_data.csv
 output/*
 !output/df.csv
 !output/df_[1-5].csv
-!output/missing_metacritic.csv
+!output/missing_metacritic.csv.gz
 !output/missing_player_rating.csv
 !output/summary.csv
 !output/analysis/

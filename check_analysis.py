@@ -21,7 +21,8 @@ def check_plot(stem):
 
 for sample in models["sample"].unique():
     folder = root / sample
-    d = pd.read_csv(Path("output") / f"{sample}.csv", parse_dates=["released"],
+    ext = ".csv.gz" if sample == "missing_metacritic" else ".csv"
+    d = pd.read_csv(Path("output") / f"{sample}{ext}", parse_dates=["released"],
                     keep_default_na=False, na_values=[""], float_precision="round_trip")
     d["gap"] = 20*d.rating - d.metacritic
     d["absolute_gap"] = d.gap.abs()
@@ -32,7 +33,7 @@ for sample in models["sample"].unique():
         check_plot(stem)
         data = d[[row.x, row.outcome]].dropna()
         x, y = data.to_numpy().T
-        assert len(x) == row.n
+        assert len(x) == row.n and row.n + row.excluded == len(d)
         np.testing.assert_allclose(np.polyfit(x, y, 1), [row.slope, row.intercept], atol=1e-9)
         np.testing.assert_allclose(np.corrcoef(x, y)[0, 1]**2, row.r2, atol=1e-10)
         flags = pd.read_csv(f"{stem}_flags.csv")
@@ -43,6 +44,7 @@ for sample in models["sample"].unique():
         check_plot(stem)
         tab = pd.read_csv(f"{stem}.csv", keep_default_na=False).set_index("group")
         assert tab.index.is_unique and len(tab) == row.categories
+        assert row.games + row.excluded == len(d)
         assert tab.n.sum() == row.memberships
         assert (tab.q1 <= tab["median"] + 1e-9).all() and (tab["median"] <= tab.q3 + 1e-9).all()
         if row.field == "studio":

@@ -1,4 +1,5 @@
 """Run with python -m unittest."""
+import gzip
 import unittest
 
 import pandas as pd
@@ -33,7 +34,7 @@ class CleaningTests(unittest.TestCase):
         }).reindex(columns=COLUMNS).rename(columns={"platform": "platforms"})
         raw["reviews_count"] = [1, 0, 1, None, 5, 100, 5, 100]
         frame = clean(raw, [3])
-        self.assertEqual(frame.id.tolist(), [1, 3, 4, 5, 6, 7])
+        self.assertEqual(frame.id.tolist(), list(range(8)))
         self.assertNotIn("reviews_count", frame.columns)
         self.assertEqual(frame.rating_review_difference.iloc[0], 5)
         self.assertTrue(pd.isna(frame.rating_review_difference.iloc[-1]))
@@ -41,6 +42,7 @@ class CleaningTests(unittest.TestCase):
         self.assertEqual(frame.columns.tolist(), COLUMNS + [
             "rating_review_difference", "historical"])
         paired, missing, _ = split_scores(frame)
+        self.assertEqual(paired.id.tolist(), list(range(7)))
         self.assertEqual(missing.id.tolist(), [7])
         self.assertEqual(sample(paired, 5).id.tolist(), [3, 4, 6])
         self.assertTrue(sample(paired, 100).empty)
@@ -70,7 +72,7 @@ class ExportTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         raw = pd.read_csv(SOURCE, usecols=cls.fields, float_precision="round_trip")[cls.fields]
-        cls.eligible = raw.loc[raw.ratings_count > 0]
+        cls.eligible = raw
         audit = pd.read_csv(ROOT / "output" / "mode_audit.csv", usecols=["id", "primary_mode"])
         cls.modes = audit.set_index("id").primary_mode
 
@@ -103,7 +105,8 @@ class ExportTests(unittest.TestCase):
 
     def test_complete_samples(self):
         paired = self.eligible.dropna(subset=["rating", "metacritic"])
-        cutoffs = {"df": 1, "df_1": 5, "df_2": 10, "df_3": 30, "df_4": 50, "df_5": 100}
+        self.check_export("df", paired)
+        cutoffs = {"df_1": 5, "df_2": 10, "df_3": 30, "df_4": 50, "df_5": 100}
         for name, cutoff in cutoffs.items():
             with self.subTest(table=name, minimum=cutoff):
                 keep = paired.ratings_count >= cutoff
@@ -112,6 +115,13 @@ class ExportTests(unittest.TestCase):
     def test_missing_metacritic(self):
         # Includes games missing both scores.
         self.check_export("missing_metacritic", self.eligible[self.eligible.metacritic.isna()])
+
+    def test_published_exclusion_file(self):
+        path = ROOT / "output" / "missing_metacritic.csv"
+        with path.open("rb") as local, gzip.open(path.with_suffix(".csv.gz"), "rb") as published:
+            while chunk := local.read(1024 * 1024):
+                self.assertTrue(chunk == published.read(len(chunk)))
+            self.assertEqual(published.read(1), b"")
 
     def test_missing_player_rating(self):
         keep = self.eligible.rating.isna() & self.eligible.metacritic.notna()
