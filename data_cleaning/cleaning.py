@@ -33,11 +33,11 @@ def clean(raw, historical_ids):
 
 
 def split_scores(frame):
-    """Partition every source row by Metacritic first, then player score."""
+    """Require at least one rating for paired games and retain missing-score groups."""
     covered = frame.metacritic.notna()
     rated = frame.rating.notna()
     return (
-        frame.loc[covered & rated].reset_index(drop=True),
+        sample(frame.loc[covered & rated], 1),
         frame.loc[~covered].reset_index(drop=True),
         frame.loc[covered & ~rated].reset_index(drop=True),
     )

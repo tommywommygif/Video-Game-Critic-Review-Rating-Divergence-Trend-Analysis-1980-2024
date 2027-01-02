@@ -42,14 +42,15 @@ class CleaningTests(unittest.TestCase):
         self.assertEqual(frame.columns.tolist(), COLUMNS + [
             "rating_review_difference", "historical"])
         paired, missing, _ = split_scores(frame)
-        self.assertEqual(paired.id.tolist(), list(range(7)))
+        self.assertEqual(paired.id.tolist(), [1, 3, 4, 5, 6])
         self.assertEqual(missing.id.tolist(), [7])
         self.assertEqual(sample(paired, 5).id.tolist(), [3, 4, 6])
         self.assertTrue(sample(paired, 100).empty)
 
     def test_missing_scores_are_separated_once(self):
         frame = pd.DataFrame({"id": range(4), "rating": [4, None, 4, None],
-                              "metacritic": [90, 90, None, None]})
+                              "metacritic": [90, 90, None, None],
+                              "ratings_count": [1, 0, None, None]})
         paired, missing_critic, missing_player = split_scores(frame)
         self.assertEqual(paired.id.tolist(), [0])
         self.assertEqual(missing_critic.id.tolist(), [2, 3])
@@ -105,7 +106,7 @@ class ExportTests(unittest.TestCase):
 
     def test_complete_samples(self):
         paired = self.eligible.dropna(subset=["rating", "metacritic"])
-        self.check_export("df", paired)
+        self.check_export("df", paired.loc[paired.ratings_count >= 1])
         cutoffs = {"df_1": 5, "df_2": 10, "df_3": 30, "df_4": 50, "df_5": 100}
         for name, cutoff in cutoffs.items():
             with self.subTest(table=name, minimum=cutoff):

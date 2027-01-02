@@ -306,7 +306,7 @@ threshold_plot <- function(preview=FALSE) {
   par(mar=c(4.4,8.4,5.6,1.5),las=1,bty="n",col.axis=ink,fg=ink)
   plot(NA,xlim=c(-3.5,.15),ylim=c(.45,6.55),axes=FALSE,xlab="",ylab="")
   axis(1,at=seq(-3.5,0,.5),cex.axis=.88)
-  axis(2,at=6:1,labels=c("Base","5+","10+","30+","50+","100+"),tick=FALSE)
+  axis(2,at=6:1,labels=c("1+","5+","10+","30+","50+","100+"),tick=FALSE)
   abline(v=seq(-3.5,0,.5),col="#E4EBEF")
   abline(v=0,col=gray)
   for (measure in c("gap","absolute_gap")) {
@@ -321,7 +321,7 @@ threshold_plot <- function(preview=FALSE) {
   mtext("Signed gap",3,adj=0,line=1.85,col=blue,font=2)
   mtext("Absolute gap",3,adj=.32,line=1.85,col=orange,font=2)
   mtext("OLS estimates with 95% HC3 intervals",3,adj=1,line=1.85,col=gray,cex=.83)
-  mtext("The base sample requires both scores. Only the other rows apply rating count thresholds.",3,
+  mtext("All games have both scores. Each row shows the minimum number of player ratings.",3,
         adj=0,line=.42,col=gray,cex=.83)
   mtext("Estimated change in points per decade of release date",1,line=2.75,col=ink)
 }

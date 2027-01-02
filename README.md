@@ -71,7 +71,7 @@ The linear trends are small compared with game-to-game variation. Release date e
 
 | Minimum player ratings | Dated games | Signed change per decade | Absolute change per decade | Games with series data | Signed change per additional series game |
 |---|---:|---:|---:|---:|---:|
-| None | 5,823 | −2.75 | −1.09 | 2,823 | +0.018 |
+| 1 | 5,823 | −2.75 | −1.09 | 2,823 | +0.018 |
 | 5 | 5,821 | −2.74 | −1.09 | 2,822 | +0.016 |
 | 10 | 5,315 | −2.67 | −1.00 | 2,615 | +0.020 |
 | 30 | 3,939 | −2.08 | −1.02 | 2,134 | +0.033 |
@@ -99,24 +99,25 @@ Without the source CSV, the export tests are skipped. The tests check threshold 
 
 ## Inclusion rules
 
-The [cleaning script](data_cleaning/cleaning.py) uses the presence of both scores as the only requirement for the base sample. It partitions all 899,585 source rows into three mutually exclusive tables. A missing rating count does not disqualify a game with both scores.
+The [cleaning script](data_cleaning/cleaning.py) requires both scores and at least one player rating (`ratings_count >= 1`) for the base sample. All 5,827 games with both scores meet this cutoff. The lowest observed count is 4.
 
 | Step | Excluded at this step | Remaining |
 |---|---:|---:|
 | Source CSV | 0 | 899,585 |
 | Require a Metacritic score | 892,455 | 7,130 |
 | Require a player score | 1,303 | 5,827 |
+| Require at least one player rating | 0 | 5,827 |
 | Require a valid release date for time trends only | 4 | 5,823 |
 
 - [Missing Metacritic](output/missing_metacritic.csv.gz) includes 879,606 games missing both scores and 12,849 with only a player score. The repository stores this large CSV in gzip format. Running the cleaner also writes an uncompressed local copy.
 - [Missing player rating](output/missing_player_rating.csv) includes only the 1,303 games with a critic score but no player score.
 - [Paired sample](output/df.csv) contains the 5,827 remaining records (0.648% of the source). Limited score coverage restricts how well the results generalize to the full dataset.
 
-The five additional samples apply player rating count thresholds only after selecting the paired sample. The base row in the [decade table](output/analysis/decade_changes.csv) records its unrestricted minimum as `NA`. The source field `platforms` becomes `platform`. Missing or invalid dates are left blank in the exported CSVs.
+The [decade table](output/analysis/decade_changes.csv) labels the base sample `df_0`, which corresponds to `df.csv` with a minimum of 1 player rating. The five numbered CSVs raise that minimum. The source field `platforms` becomes `platform`. Missing or invalid dates are left blank in the exported CSVs.
 
 | Table | Minimum player ratings | Games | With release date | Historical |
 |---|---:|---:|---:|---:|
-| df | None | 5,827 | 5,823 | 46 |
+| df | 1 | 5,827 | 5,823 | 46 |
 | df_1 | 5 | 5,825 | 5,821 | 46 |
 | df_2 | 10 | 5,318 | 5,315 | 46 |
 | df_3 | 30 | 3,940 | 3,939 | 45 |

@@ -13,16 +13,15 @@ dated <- d[is.finite(d$decade),]
 save_table <- function(tab,name) write.csv(tab,file.path(dest,name),row.names=FALSE)
 
 # Reconstruct the nested sample cutoffs only for the six-row reference table.
-cutoffs <- c(NA_integer_,5,10,30,50,100)
+cutoffs <- c(1,5,10,30,50,100)
 decades <- do.call(rbind,lapply(seq_along(cutoffs),function(i) {
   threshold <- cutoffs[i]
-  s <- if(is.na(threshold)) dated else subset(dated, ratings_count>=threshold)
+  s <- subset(dated, ratings_count>=threshold)
   data.frame(sample=paste0("df_",i-1),minimum_ratings=threshold,dated_games=nrow(s),
              signed_per_decade=unname(coef(lm(signed~decade,s))[2]),
              absolute_per_decade=unname(coef(lm(absolute~decade,s))[2]))
 }))
 save_table(decades,"decade_changes.csv")
-cutoff_labels <- ifelse(is.na(cutoffs),"None",as.character(cutoffs))
 year <- as.integer(substr(dated$released,1,4))
 bins <- cut(year,c(1979,1999,2004,2009,2014,2019,2024),
             labels=c("1980-1999","2000-2004","2005-2009","2010-2014","2015-2019","2020-2024"))
